@@ -39,7 +39,7 @@ function require_auth() {
   $hdr = $headers['Authorization'] ?? $headers['authorization'] ?? '';
   if (stripos($hdr, 'Bearer ') !== 0) json_response(["message"=>"Missing token"], 401);
   $token = substr($hdr, 7);
-  $secret = 'change_this_super_secret'; // move to env if you want
+  $secret = 'change_this_super_secret';
   try {
     return jwt_verify($token, $secret);
   } catch (Exception $e) {
