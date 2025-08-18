@@ -13,7 +13,6 @@ if ($productId <= 0 || $quantity <= 0) json_response(["message" => "Bad input"],
 try {
   $pdo->beginTransaction();
 
-  // Ensure ACTIVE cart (lock row to avoid race)
   $stmt = $pdo->prepare("SELECT id FROM carts WHERE user_id = $1 AND status = 'ACTIVE' FOR UPDATE");
   $stmt->execute([$user['id']]);
   $cart = $stmt->fetch();
@@ -25,14 +24,12 @@ try {
     $cartId = (int)$cart['id'];
   }
 
-  // Lock product row; read stock & price
   $p = $pdo->prepare("SELECT price, stock FROM products WHERE id = $1 FOR UPDATE");
   $p->execute([$productId]);
   $prod = $p->fetch();
   if (!$prod) throw new Exception("Product not found");
   if ((int)$prod['stock'] < $quantity) throw new Exception("Insufficient stock");
 
-  // Upsert cart item (lock item row if exists)
   $ciSel = $pdo->prepare("SELECT id, quantity FROM cart_items WHERE cart_id=$1 AND product_id=$2 FOR UPDATE");
   $ciSel->execute([$cartId, $productId]);
   $ci = $ciSel->fetch();
